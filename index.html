@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas Mundial 2026</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Desaparecer las flechas de los input number */
+        input[type="number"]::-webkit-inner-spin-button, 
+        input[type="number"]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type="number"] { 
+            -moz-appearance: textfield; 
+        }
+
+        body {
+            background-color: #020617; /* Color de respaldo */
+            background-image: 
+                /* Capa 1: Patrón de balones de fútbol repetidos sutilmente */
+                url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Ctext x='45' y='65' font-size='32' opacity='0.15'%3E⚽%3C/text%3E%3C/svg%3E"),
+                /* Capa 2: Filtro oscuro para mantener la legibilidad de las estadísticas */
+                linear-gradient(to bottom, rgba(2, 6, 23, 0.85), rgba(2, 6, 23, 0.95)),
+                /* Capa 3: Cancha de pasto real con líneas blancas */
+                url('https://images.unsplash.com/photo-1518605368461-1e1e38ce8058?q=80&w=2500&auto=format&fit=crop');
+            background-size: 120px 120px, cover, cover;
+            background-position: center, center, center;
+            background-attachment: fixed, fixed, fixed;
+        }
+    </style>
+</head>
+<body class="text-slate-200 font-sans selection:bg-blue-500/30 min-h-screen overflow-x-hidden">
+
+    <div id="app-root"></div>
+
+    <script>
+        // Iconos SVG reutilizables
+        const icons = {
+            trophy: (cls) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>`,
+            activity: (cls) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>`,
+            chevronRight: (cls) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}"><path d="m9 18 6-6-6-6"/></svg>`
+        };
+
+        const teamCodes = {
+            'México': 'mx', 'Sudáfrica': 'za', 'Corea del Sur': 'kr', 'Rep. Checa': 'cz',
+            'Canadá': 'ca', 'Bosnia': 'ba', 'Qatar': 'qa', 'Suiza': 'ch',
+            'Brasil': 'br', 'Marruecos': 'ma', 'Haití': 'ht', 'Escocia': 'gb-sct',
+            'EE. UU.': 'us', 'Paraguay': 'py', 'Australia': 'au', 'Turquía': 'tr',
+            'Alemania': 'de', 'Curazao': 'cw', 'Costa de Marfil': 'ci', 'Ecuador': 'ec',
+            'Países Bajos': 'nl', 'Japón': 'jp', 'Suecia': 'se', 'Túnez': 'tn',
+            'Bélgica': 'be', 'Egipto': 'eg', 'Irán': 'ir', 'Nueva Zelanda': 'nz',
+            'España': 'es', 'Cabo Verde': 'cv', 'Arabia Saudita': 'sa', 'Uruguay': 'uy',
+            'Francia': 'fr', 'Senegal': 'sn', 'Irak': 'iq', 'Noruega': 'no',
+            'Argentina': 'ar', 'Argelia': 'dz', 'Austria': 'at', 'Jordania': 'jo',
+            'Portugal': 'pt', 'RD Congo': 'cd', 'Uzbekistán': 'uz', 'Colombia': 'co',
+            'Inglaterra': 'gb-eng', 'Croacia': 'hr', 'Ghana': 'gh', 'Panamá': 'pa'
+        };
+
+        const groupsData = {
+            A: ['México', 'Sudáfrica', 'Corea del Sur', 'Rep. Checa'],
+            B: ['Canadá', 'Bosnia', 'Qatar', 'Suiza'],
+            C: ['Brasil', 'Marruecos', 'Haití', 'Escocia'],
+            D: ['EE. UU.', 'Paraguay', 'Australia', 'Turquía'],
+            E: ['Alemania', 'Curazao', 'Costa de Marfil', 'Ecuador'],
+            F: ['Países Bajos', 'Japón', 'Suecia', 'Túnez'],
+            G: ['Bélgica', 'Egipto', 'Irán', 'Nueva Zelanda'],
+            H: ['España', 'Cabo Verde', 'Arabia Saudita', 'Uruguay'],
+            I: ['Francia', 'Senegal', 'Irak', 'Noruega'],
+            J: ['Argentina', 'Argelia', 'Austria', 'Jordania'],
+            K: ['Portugal', 'RD Congo', 'Uzbekistán', 'Colombia'],
+            L: ['Inglaterra', 'Croacia', 'Ghana', 'Panamá']
+        };
+
+        const roundOf32Matchups = [
+            ['1A', 'T1'], ['2C', '2F'], ['1E', 'T4'], ['1I', '2D'],
+            ['1C', '2A'], ['1G', 'T5'], ['1K', 'T8'], ['2I', '2J'],
+            ['1B', 'T2'], ['2G', '2H'], ['1F', '2B'], ['1J', 'T7'],
+            ['1D', 'T3'], ['1L', '2E'], ['1H', 'T6'], ['2K', '2L']
+        ];
+
+        const generateGroupMatches = (group, teams) => {
+            const groupDates = {
+                'A': ['11 de jun', '11 de jun', '18 de jun', '18 de jun', '24 de jun', '24 de jun'],
+                'B': ['12 de jun', '13 de jun', '18 de jun', '18 de jun', '24 de jun', '24 de jun'],
+                'C': ['13 de jun', '13 de jun', '19 de jun', '19 de jun', '24 de jun', '24 de jun'],
+                'D': ['12 de jun', '13 de jun', '19 de jun', '19 de jun', '25 de jun', '25 de jun'],
+                'E': ['14 de jun', '14 de jun', '20 de jun', '20 de jun', '25 de jun', '25 de jun'],
+                'F': ['14 de jun', '14 de jun', '20 de jun', '20 de jun', '25 de jun', '25 de jun'],
+                'G': ['15 de jun', '15 de jun', '21 de jun', '21 de jun', '26 de jun', '26 de jun'],
+                'H': ['15 de jun', '15 de jun', '21 de jun', '21 de jun', '26 de jun', '26 de jun'],
+                'I': ['16 de jun', '16 de jun', '22 de jun', '22 de jun', '26 de jun', '26 de jun'],
+                'J': ['16 de jun', '16 de jun', '22 de jun', '22 de jun', '27 de jun', '27 de jun'],
+                'K': ['17 de jun', '17 de jun', '23 de jun', '23 de jun', '27 de jun', '27 de jun'],
+                'L': ['17 de jun', '17 de jun', '23 de jun', '23 de jun', '27 de jun', '27 de jun']
+            };
+            const groupVenues = {
+                'A': ['Estadio Ciudad de México - Ciudad de México, México', 'Estadio Guadalajara - Guadalajara, México', 'Estadio Guadalajara - Guadalajara, México', 'Estadio Atlanta - Atlanta, EE. UU.', 'Estadio Ciudad de México - Ciudad de México, México', 'Estadio Monterrey - Monterrey, México'],
+                'B': ['Estadio Toronto - Toronto, Canadá', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio Seattle - Seattle, EE. UU.'],
+                'C': ['Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Boston - Boston, EE. UU.', 'Estadio Filadelfia - Filadelfia, EE. UU.', 'Estadio Boston - Boston, EE. UU.', 'Estadio Miami - Miami, EE. UU.', 'Estadio Atlanta - Atlanta, EE. UU.'],
+                'D': ['Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio Seattle - Seattle, EE. UU.', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.'],
+                'E': ['Estadio Houston - Houston, EE. UU.', 'Estadio Filadelfia - Filadelfia, EE. UU.', 'Estadio Toronto - Toronto, Canadá', 'Estadio Kansas City - Kansas City, EE. UU.', 'Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Filadelfia - Filadelfia, EE. UU.'],
+                'F': ['Estadio Dallas - Dallas, EE. UU.', 'Estadio Monterrey - Monterrey, México', 'Estadio Houston - Houston, EE. UU.', 'Estadio Monterrey - Monterrey, México', 'Estadio Kansas City - Kansas City, EE. UU.', 'Estadio Dallas - Dallas, EE. UU.'],
+                'G': ['Estadio Seattle - Seattle, EE. UU.', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio Seattle - Seattle, EE. UU.'],
+                'H': ['Estadio Atlanta - Atlanta, EE. UU.', 'Estadio Miami - Miami, EE. UU.', 'Estadio Atlanta - Atlanta, EE. UU.', 'Estadio Miami - Miami, EE. UU.', 'Estadio Guadalajara - Guadalajara, México', 'Estadio Houston - Houston, EE. UU.'],
+                'I': ['Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Boston - Boston, EE. UU.', 'Estadio Filadelfia - Filadelfia, EE. UU.', 'Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Boston - Boston, EE. UU.', 'Estadio Toronto - Toronto, Canadá'],
+                'J': ['Estadio Kansas City - Kansas City, EE. UU.', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.', 'Estadio Dallas - Dallas, EE. UU.', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.', 'Estadio Dallas - Dallas, EE. UU.', 'Estadio Kansas City - Kansas City, EE. UU.'],
+                'K': ['Estadio Houston - Houston, EE. UU.', 'Estadio Ciudad de México - Ciudad de México, México', 'Estadio Houston - Houston, EE. UU.', 'Estadio Guadalajara - Guadalajara, México', 'Estadio Miami - Miami, EE. UU.', 'Estadio Atlanta - Atlanta, EE. UU.'],
+                'L': ['Estadio Dallas - Dallas, EE. UU.', 'Estadio Toronto - Toronto, Canadá', 'Estadio Boston - Boston, EE. UU.', 'Estadio Toronto - Toronto, Canadá', 'Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Filadelfia - Filadelfia, EE. UU.']
+            };
+            const d = groupDates[group] || ['J1','J1','J2','J2','J3','J3'];
+            const v = groupVenues[group] || Array(6).fill('');
+            return [
+                { t1: teams[0], t2: teams[1], date: d[0], venue: v[0] },
+                { t1: teams[2], t2: teams[3], date: d[1], venue: v[1] },
+                { t1: teams[0], t2: teams[2], date: d[2], venue: v[2] },
+                { t1: teams[1], t2: teams[3], date: d[3], venue: v[3] },
+                { t1: teams[0], t2: teams[3], date: d[4], venue: v[4] },
+                { t1: teams[1], t2: teams[2], date: d[5], venue: v[5] }
+            ];
+        };
+
+        const quinielaMatchesBase = [
+            { id: 1, group: 'A', idx: 0, t1: 'México', t2: 'Sudáfrica', defaultBet: 'L' },
+            { id: 2, group: 'A', idx: 1, t1: 'Corea del Sur', t2: 'Rep. Checa', defaultBet: 'E' },
+            { id: 3, group: 'B', idx: 0, t1: 'Canadá', t2: 'Bosnia', defaultBet: 'L' },
+            { id: 4, group: 'D', idx: 0, t1: 'EE. UU.', t2: 'Paraguay', defaultBet: 'L' },
+            { id: 5, group: 'C', idx: 0, t1: 'Brasil', t2: 'Marruecos', defaultBet: 'L' },
+            { id: 6, group: 'D', idx: 1, t1: 'Australia', t2: 'Turquía', defaultBet: 'E' },
+            { id: 7, group: 'F', idx: 0, t1: 'Países Bajos', t2: 'Japón', defaultBet: 'L' },
+            { id: 8, group: 'E', idx: 1, t1: 'Costa de Marfil', t2: 'Ecuador', defaultBet: 'E' },
+            { id: 9, group: 'F', idx: 1, t1: 'Suecia', t2: 'Túnez', defaultBet: 'L' },
+            { id: 10, group: 'G', idx: 0, t1: 'Bélgica', t2: 'Egipto', defaultBet: 'L' },
+            { id: 11, group: 'G', idx: 1, t1: 'Irán', t2: 'Nueva Zelanda', defaultBet: 'L' },
+            { id: 12, group: 'I', idx: 0, t1: 'Francia', t2: 'Senegal', defaultBet: 'L' },
+            { id: 13, group: 'L', idx: 0, t1: 'Inglaterra', t2: 'Croacia', defaultBet: 'L' },
+            { id: 14, group: 'L', idx: 1, t1: 'Ghana', t2: 'Panamá', defaultBet: 'L' }
+        ];
+
+        const allMatchesList = [];
+        Object.keys(groupsData).forEach(group => {
+            const matches = generateGroupMatches(group, groupsData[group]);
+            matches.forEach((m, idx) => {
+                allMatchesList.push({ group, idx, t1: m.t1, t2: m.t2, label: `Gpo ${group}: ${m.t1} vs ${m.t2}` });
+            });
+        });
+
+        // Estado Global (Equivalente a useState)
+        const state = {
+            activeTab: 'grupos',
+            groupScores: {},
+            knockoutScores: {},
+            quinielaBets: {},
+            activeQuinielaMatches: [...quinielaMatchesBase],
+            showQuinielaModal: false,
+            customSize: 14,
+            customSelections: []
+        };
+
+        // Inicializar apuestas por defecto
+        quinielaMatchesBase.forEach(m => state.quinielaBets[m.id] = m.defaultBet);
+
+        function getStandings() {
+            const tables = {};
+            Object.keys(groupsData).forEach(group => {
+                const teams = groupsData[group];
+                const stats = {};
+                teams.forEach(t => stats[t] = { pts: 0, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0 });
+
+                const matches = generateGroupMatches(group, teams);
+                matches.forEach((match, idx) => {
+                    const score = state.groupScores[`${group}_${idx}`];
+                    if (score && score.t1 !== '' && score.t2 !== '' && score.t1 !== undefined && score.t2 !== undefined) {
+                        const s1 = parseInt(score.t1);
+                        const s2 = parseInt(score.t2);
+                        stats[match.t1].p += 1; stats[match.t2].p += 1;
+                        stats[match.t1].gf += s1; stats[match.t2].gf += s2;
+                        stats[match.t1].ga += s2; stats[match.t2].ga += s1;
+                        
+                        if (s1 > s2) { stats[match.t1].pts += 3; stats[match.t1].w += 1; stats[match.t2].l += 1; }
+                        else if (s2 > s1) { stats[match.t2].pts += 3; stats[match.t2].w += 1; stats[match.t1].l += 1; }
+                        else { stats[match.t1].pts += 1; stats[match.t2].pts += 1; stats[match.t1].d += 1; stats[match.t2].d += 1; }
+                    }
+                });
+
+                Object.keys(stats).forEach(t => stats[t].gd = stats[t].gf - stats[t].ga);
+                tables[group] = Object.entries(stats).sort((a, b) => {
+                    if (b[1].pts !== a[1].pts) return b[1].pts - a[1].pts;
+                    if (b[1].gd !== a[1].gd) return b[1].gd - a[1].gd;
+                    return b[1].gf - a[1].gf;
+                });
+            });
+            return tables;
+        }
+
+        function getAdvancingTeams() {
+            const standings = getStandings();
+            const seeds = {};
+            const thirds = [];
+
+            Object.keys(standings).forEach(group => {
+                const teams = standings[group];
+                if (teams[0]) seeds[`1${group}`] = teams[0][0];
+                if (teams[1]) seeds[`2${group}`] = teams[1][0];
+                if (teams[2]) thirds.push({ team: teams[2][0], stats: teams[2][1] });
+            });
+
+            thirds.sort((a, b) => {
+                if (b.stats.pts !== a.stats.pts) return b.stats.pts - a.stats.pts;
+                if (b.stats.gd !== a.stats.gd) return b.stats.gd - a.stats.gd;
+                return b.stats.gf - a.stats.gf;
+            });
+
+            for (let i = 0; i < 8; i++) {
+                if (thirds[i]) seeds[`T${i+1}`] = thirds[i].team;
+            }
+            return seeds;
+        }
+
+        function getWinnerKnockout(stage, matchNum) {
+            const score = state.knockoutScores[`${stage}_${matchNum}`];
+            if (!score) return null;
+            const s1 = parseInt(score.s1);
+            const s2 = parseInt(score.s2);
+            if (isNaN(s1) || isNaN(s2)) return null;
+            
+            let t1 = getKnockoutTeam(stage, matchNum, 0);
+            let t2 = getKnockoutTeam(stage, matchNum, 1);
+            
+            if (s1 > s2) return t1;
+            if (s2 > s1) return t2;
+            if (s1 === s2) {
+                const p1 = parseInt(score.p1);
+                const p2 = parseInt(score.p2);
+                if (!isNaN(p1) && !isNaN(p2)) {
+                    if (p1 > p2) return t1;
+                    if (p2 > p1) return t2;
+                }
+            }
+            return null;
+        }
+
+        function getKnockoutTeam(stage, matchNum, teamIdx) {
+            if (stage === '16vos') {
+                const matchup = roundOf32Matchups[matchNum - 1];
+                if (!matchup) return null;
+                const advancing = getAdvancingTeams();
+                return advancing[matchup[teamIdx]] || null;
+            }
+            let prevStage = '';
+            if (stage === '8vos') prevStage = '16vos';
+            if (stage === '4tos') prevStage = '8vos';
+            if (stage === 'semis') prevStage = '4tos';
+            if (stage === 'final') prevStage = 'semis';
+
+            const prevMatchNum = (matchNum - 1) * 2 + teamIdx + 1;
+            return getWinnerKnockout(prevStage, prevMatchNum);
+        }
+
+        function handleScoreChange(group, matchIdx, teamNum, value) {
+            const val = value === '' ? '' : Math.max(0, parseInt(value) || 0);
+            state.groupScores[`${group}_${matchIdx}`] = state.groupScores[`${group}_${matchIdx}`] || {};
+            state.groupScores[`${group}_${matchIdx}`][teamNum] = val;
+            renderApp();
+        }
+
+        function handleKnockoutChange(stage, matchIdx, field, value) {
+            state.knockoutScores[`${stage}_${matchIdx}`] = state.knockoutScores[`${stage}_${matchIdx}`] || {};
+            state.knockoutScores[`${stage}_${matchIdx}`][field] = value;
+            renderApp();
+        }
+
+        function handleQuinielaChange(id, value) {
+            state.quinielaBets[id] = value;
+            renderApp();
+        }
+
+        function setActiveTab(tab) {
+            state.activeTab = tab;
+            renderApp();
+        }
+
+        // Componente Bandera
+        const FlagIcon = (team, className = "w-6 h-4 sm:w-7 sm:h-5 object-cover rounded-[2px] shadow-[0_0_2px_rgba(0,0,0,0.5)] flex-shrink-0") => {
+            const code = teamCodes[team];
+            if (!code) return `<span class="text-lg">⏳</span>`;
+            return `<img src="https://flagcdn.com/w40/${code}.png" alt="${team}" class="${className}" onerror="this.style.display='none'"/>`;
+        };
+
+        function renderHeader() {
+            const flagsHtml = Object.values(teamCodes).map(code => 
+                `<img src="https://flagcdn.com/w20/${code}.png" alt="flag" class="w-4 h-3 sm:w-5 sm:h-3.5 object-cover rounded-[1px] opacity-90 shadow-sm" onerror="this.style.display='none'"/>`
+            ).join('');
+
+            return `
+            <header class="bg-gradient-to-r from-blue-900 to-indigo-900 border-b border-blue-800 shadow-xl sticky top-0 z-10">
+                <div class="max-w-7xl mx-auto px-4 py-3 flex flex-col sm:flex-row justify-between items-center gap-3">
+                    <div class="flex flex-col items-center sm:items-start space-y-1">
+                        <div class="flex items-center space-x-2">
+                            ${icons.trophy('w-6 h-6 text-yellow-400')}
+                            <h1 class="text-xl font-black tracking-tight text-white uppercase">Mundial <span class="text-yellow-400">2026</span> Tracker</h1>
+                        </div>
+                        <div class="flex flex-wrap gap-0.5 justify-center sm:justify-start max-w-[280px] sm:max-w-md mt-1">
+                            ${flagsHtml}
+                        </div>
+                    </div>
+                    <nav class="flex flex-wrap justify-center gap-2 bg-slate-900/50 p-1 rounded-lg text-sm" id="tabs-container">
+                        <!-- Pestañas renderizadas por renderTabs() -->
+                    </nav>
+                </div>
+            </header>`;
+        }
+
+        function renderTabs() {
+            return `
+                <button onclick="setActiveTab('grupos')" class="px-3 py-1.5 rounded-md font-semibold transition-all ${state.activeTab === 'grupos' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800'}">Grupos</button>
+                <button onclick="setActiveTab('tablas')" class="px-3 py-1.5 rounded-md font-semibold transition-all flex items-center ${state.activeTab === 'tablas' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800'}">${icons.activity('w-4 h-4 mr-1 hidden sm:block')} Tablas</button>
+                <button onclick="setActiveTab('eliminatorias')" class="px-3 py-1.5 rounded-md font-semibold transition-all ${state.activeTab === 'eliminatorias' ? 'bg-blue-600 text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800'}">Eliminatorias</button>
+                <button onclick="setActiveTab('apuesta')" class="px-3 py-1.5 rounded-md font-semibold transition-all ${state.activeTab === 'apuesta' ? 'bg-purple-600 text-white shadow-md' : 'text-slate-400 hover:text-white hover:bg-slate-800'}">Mi Quiniela</button>
+            `;
+        }
+
+        function renderGroups() {
+            const html = Object.keys(groupsData).map(group => {
+                const matches = generateGroupMatches(group, groupsData[group]);
+                const matchesHtml = matches.map((match, idx) => {
+                    const score = state.groupScores[`${group}_${idx}`] || { t1: '', t2: '' };
+                    const s1 = score.t1 !== '' && score.t1 !== undefined ? parseInt(score.t1) : null;
+                    const s2 = score.t2 !== '' && score.t2 !== undefined ? parseInt(score.t2) : null;
+                    const t1Wins = s1 !== null && s2 !== null && s1 > s2;
+                    const t2Wins = s1 !== null && s2 !== null && s2 > s1;
+                    const isDraw = s1 !== null && s2 !== null && s1 === s2;
+
+                    let t1Class = 'text-slate-300';
+                    let t2Class = 'text-slate-300';
+                    
+                    if (t1Wins) { 
+                        t1Class = 'text-green-400 font-bold'; 
+                        t2Class = 'text-red-400'; 
+                    } else if (t2Wins) { 
+                        t2Class = 'text-green-400 font-bold'; 
+                        t1Class = 'text-red-400'; 
+                    } else if (isDraw) { 
+                        t1Class = 'text-yellow-400 font-bold'; 
+                        t2Class = 'text-yellow-400 font-bold'; 
+                    }
+
+                    return `
+                    <div class="flex flex-col gap-0.5 p-1 bg-slate-900/40 rounded border border-slate-700/50 relative">
+                        <div class="text-[9px] leading-none text-slate-500 text-center uppercase tracking-widest cursor-help" title="${match.venue}">${match.date}</div>
+                        <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1">
+                            <div class="flex items-center gap-1.5 min-w-0 ${t1Class}">
+                                ${FlagIcon(match.t1)}
+                                <span class="truncate text-xs sm:text-sm" title="${match.t1}">${match.t1}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <input id="score_${group}_${idx}_t1" type="number" min="0" value="${score.t1 ?? ''}" oninput="handleScoreChange('${group}', ${idx}, 't1', this.value)" class="w-6 h-6 sm:w-8 sm:h-8 text-center text-xs sm:text-sm bg-slate-950 border border-slate-600 rounded text-white focus:border-blue-500 font-bold p-0" />
+                                <span class="text-slate-500 text-xs">-</span>
+                                <input id="score_${group}_${idx}_t2" type="number" min="0" value="${score.t2 ?? ''}" oninput="handleScoreChange('${group}', ${idx}, 't2', this.value)" class="w-6 h-6 sm:w-8 sm:h-8 text-center text-xs sm:text-sm bg-slate-950 border border-slate-600 rounded text-white focus:border-blue-500 font-bold p-0" />
+                            </div>
+                            <div class="flex items-center justify-end gap-1.5 min-w-0 ${t2Class}">
+                                <span class="truncate text-xs sm:text-sm text-right" title="${match.t2}">${match.t2}</span>
+                                ${FlagIcon(match.t2)}
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+
+                return `
+                <div class="bg-slate-800/50 rounded-xl p-3 shadow-lg border border-slate-700">
+                    <div class="flex items-center mb-3 pb-2 border-b border-slate-700">
+                        ${icons.trophy('w-4 h-4 text-yellow-500 mr-2')}
+                        <h2 class="text-lg font-bold text-white">Grupo ${group}</h2>
+                    </div>
+                    <div class="space-y-2">
+                        ${matchesHtml}
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-in fade-in duration-500">${html}</div>`;
+        }
+
+        function renderStandingsTable() {
+            const standings = getStandings();
+            const html = Object.keys(standings).map(group => {
+                const rows = standings[group].map(([team, stats], idx) => `
+                <tr class="border-b border-slate-700/50 ${idx < 2 ? 'bg-green-900/20' : ''} ${idx === 2 ? 'bg-yellow-900/20' : ''}">
+                    <td class="px-1 py-1.5 font-medium text-white flex items-center gap-1.5 min-w-0">
+                        <span class="text-slate-500 w-2 text-[10px]">${idx + 1}</span>
+                        ${FlagIcon(team, "w-4 h-3 object-cover rounded-[1px] flex-shrink-0")}
+                        <span class="truncate" title="${team}">${team}</span>
+                    </td>
+                    <td class="px-1 py-1.5 text-center font-bold text-blue-400">${stats.pts}</td>
+                    <td class="px-1 py-1.5 text-center">${stats.p}</td>
+                    <td class="px-1 py-1.5 text-center">${stats.gd > 0 ? `+${stats.gd}` : stats.gd}</td>
+                </tr>`).join('');
+
+                return `
+                <div class="bg-slate-800/50 rounded-xl p-3 shadow-lg border border-slate-700 overflow-hidden">
+                    <div class="flex items-center mb-2">
+                        ${icons.activity('w-4 h-4 text-blue-400 mr-2')}
+                        <h3 class="text-md font-bold text-white">Grupo ${group}</h3>
+                    </div>
+                    <table class="w-full text-xs text-left text-slate-300 table-fixed">
+                        <thead class="bg-slate-900/50 text-slate-400">
+                            <tr>
+                                <th class="px-1 py-1 w-1/2">Equipo</th>
+                                <th class="px-1 py-1 text-center">Pts</th>
+                                <th class="px-1 py-1 text-center">J</th>
+                                <th class="px-1 py-1 text-center">DG</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+            }).join('');
+
+            return `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 animate-in fade-in duration-500">${html}</div>`;
+        }
+
+        function renderKnockoutMatch(stage, matchNum) {
+            const t1 = getKnockoutTeam(stage, matchNum, 0);
+            const t2 = getKnockoutTeam(stage, matchNum, 1);
+            
+            const score = state.knockoutScores[`${stage}_${matchNum}`] || { s1: '', s2: '', p1: '', p2: '' };
+            const s1 = score.s1 !== '' && score.s1 !== undefined ? parseInt(score.s1) : null;
+            const s2 = score.s2 !== '' && score.s2 !== undefined ? parseInt(score.s2) : null;
+            
+            const winner = getWinnerKnockout(stage, matchNum);
+            const t1Wins = winner === t1 && t1 !== null;
+            const t2Wins = winner === t2 && t2 !== null;
+            const isDraw = s1 !== null && s2 !== null && s1 === s2;
+
+            const kDates = {
+                '16vos': ['28 de jun', '29 de jun', '29 de jun', '29 de jun', '30 de jun', '30 de jun', '30 de jun', '1 de jul', '1 de jul', '1 de jul', '2 de jul', '2 de jul', '2 de jul', '3 de jul', '3 de jul', '3 de jul'],
+                '8vos': ['4 de jul', '4 de jul', '5 de jul', '5 de jul', '6 de jul', '6 de jul', '7 de jul', '7 de jul'],
+                '4tos': ['9 de jul', '10 de jul', '11 de jul', '11 de jul'],
+                'semis': ['14 de jul', '15 de jul'],
+                'final': ['19 de jul']
+            };
+            const kDate = kDates[stage][matchNum - 1] || '';
+
+            const kVenues = {
+                '16vos': ['Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio Boston - Boston, EE. UU.', 'Estadio Monterrey - Monterrey, México', 'Estadio Houston - Houston, EE. UU.', 'Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Dallas - Dallas, EE. UU.', 'Estadio Ciudad de México - Ciudad de México, México', 'Estadio Atlanta - Atlanta, EE. UU.', 'Estadio Bahía de San Francisco - San Francisco, EE. UU.', 'Estadio Seattle - Seattle, EE. UU.', 'Estadio Toronto - Toronto, Canadá', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá', 'Estadio Miami - Miami, EE. UU.', 'Estadio Kansas City - Kansas City, EE. UU.', 'Estadio Dallas - Dallas, EE. UU.'],
+                '8vos': ['Estadio Filadelfia - Filadelfia, EE. UU.', 'Estadio Houston - Houston, EE. UU.', 'Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.', 'Estadio Ciudad de México - Ciudad de México, México', 'Estadio Dallas - Dallas, EE. UU.', 'Estadio Seattle - Seattle, EE. UU.', 'Estadio Atlanta - Atlanta, EE. UU.', 'Estadio BC Place Vancouver - Vancouver, Canadá'],
+                '4tos': ['Estadio Boston - Boston, EE. UU.', 'Estadio Los Ángeles - Los Ángeles, EE. UU.', 'Estadio Miami - Miami, EE. UU.', 'Estadio Kansas City - Kansas City, EE. UU.'],
+                'semis': ['Estadio Dallas - Dallas, EE. UU.', 'Estadio Atlanta - Atlanta, EE. UU.'],
+                'final': ['Estadio Nueva York Nueva Jersey - Nueva York/Nueva Jersey, EE. UU.']
+            };
+            const kVenue = kVenues[stage][matchNum - 1] || '';
+
+            const renderTeamRow = (t, isWinner, scoreVal, pScoreVal, pField, sField) => `
+            <div class="flex items-center justify-between p-1 rounded ${isWinner ? 'bg-green-900/40 border border-green-700/50' : ''}">
+                <div class="flex items-center gap-1.5 overflow-hidden min-w-0">
+                    ${t ? FlagIcon(t, "w-5 h-3.5 object-cover rounded-[1px] flex-shrink-0") : '<div class="w-5 h-3.5 bg-slate-700 rounded-[1px] flex-shrink-0"></div>'}
+                    <span class="truncate text-xs text-white font-medium">${t || 'TBD'}</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    ${isDraw ? `<input id="kscore_${stage}_${matchNum}_${pField}" type="number" min="0" value="${pScoreVal ?? ''}" oninput="handleKnockoutChange('${stage}', ${matchNum}, '${pField}', this.value)" class="w-5 h-5 text-[10px] text-center bg-yellow-900/50 border border-yellow-600 rounded text-yellow-200 focus:outline-none p-0" placeholder="P" />` : ''}
+                    <input id="kscore_${stage}_${matchNum}_${sField}" type="number" min="0" value="${scoreVal ?? ''}" oninput="handleKnockoutChange('${stage}', ${matchNum}, '${sField}', this.value)" class="w-6 h-6 sm:w-8 sm:h-8 text-center text-xs sm:text-sm bg-slate-950 border border-slate-500 rounded text-white font-bold focus:border-blue-500 p-0" />
+                </div>
+            </div>`;
+
+            return `
+            <div class="bg-slate-800/80 rounded-lg p-2 border border-slate-600 shadow-md flex flex-col gap-1.5">
+                <div class="text-[10px] text-slate-400 text-center uppercase tracking-wider font-semibold border-b border-slate-700 pb-0.5 cursor-help" title="${kVenue}">Partido ${matchNum} <span class="mx-1">|</span> ${kDate}</div>
+                ${renderTeamRow(t1, t1Wins, score.s1, score.p1, 'p1', 's1')}
+                ${renderTeamRow(t2, t2Wins, score.s2, score.p2, 'p2', 's2')}
+            </div>`;
+        }
+
+        function getStageFlags(stage, matchCount) {
+            const flags = [];
+            for (let i = 1; i <= matchCount; i++) {
+                const t1 = getKnockoutTeam(stage, i, 0);
+                const t2 = getKnockoutTeam(stage, i, 1);
+                if (t1) flags.push(t1);
+                if (t2) flags.push(t2);
+            }
+            if (flags.length === 0) return '';
+            const flagsHtml = flags.map(t => FlagIcon(t, "w-4 h-3 sm:w-5 sm:h-3.5 object-cover rounded-[1px] shadow-[0_0_2px_rgba(0,0,0,0.5)] flex-shrink-0")).join('');
+            return `<div class="flex flex-wrap gap-1 ml-3 border-l border-slate-700 pl-3">${flagsHtml}</div>`;
+        }
+
+        function renderKnockoutStage() {
+            const arr = (len) => Array.from({length: len});
+            return `
+            <div class="space-y-8 animate-in fade-in duration-500">
+                <div class="text-center p-3 bg-blue-900/30 rounded-xl border border-blue-800 text-sm text-blue-200">
+                    Esta llave se <strong>generará automáticamente</strong> a partir de los resultados de Grupos. Clasifican los 2 mejores de cada grupo y los 8 mejores terceros.
+                </div>
+                <div>
+                    <h2 class="text-xl font-black text-white mb-4 border-b border-slate-700 pb-2 flex items-center flex-wrap">
+                        <div class="flex items-center">${icons.chevronRight('w-6 h-6 shrink-0 text-blue-500 mr-1')} 16vos de Final</div>
+                        ${getStageFlags('16vos', 16)}
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${arr(16).map((_, i) => renderKnockoutMatch('16vos', i+1)).join('')}</div>
+                </div>
+                <div>
+                    <h2 class="text-xl font-black text-white mb-4 border-b border-slate-700 pb-2 flex items-center flex-wrap">
+                        <div class="flex items-center">${icons.chevronRight('w-6 h-6 shrink-0 text-blue-500 mr-1')} Octavos de Final</div>
+                        ${getStageFlags('8vos', 8)}
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${arr(8).map((_, i) => renderKnockoutMatch('8vos', i+1)).join('')}</div>
+                </div>
+                <div>
+                    <h2 class="text-xl font-black text-white mb-4 border-b border-slate-700 pb-2 flex items-center flex-wrap">
+                        <div class="flex items-center">${icons.chevronRight('w-6 h-6 shrink-0 text-blue-500 mr-1')} Cuartos de Final</div>
+                        ${getStageFlags('4tos', 4)}
+                    </h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">${arr(4).map((_, i) => renderKnockoutMatch('4tos', i+1)).join('')}</div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <div>
+                        <h2 class="text-xl font-black text-white mb-4 border-b border-slate-700 pb-2 flex items-center flex-wrap">
+                            <div class="flex items-center">${icons.chevronRight('w-6 h-6 shrink-0 text-blue-500 mr-1')} Semifinales</div>
+                            ${getStageFlags('semis', 2)}
+                        </h2>
+                        <div class="space-y-3">${arr(2).map((_, i) => renderKnockoutMatch('semis', i+1)).join('')}</div>
+                    </div>
+                    <div>
+                        <h2 class="text-2xl font-black text-yellow-500 mb-4 border-b border-yellow-700/50 pb-2 flex items-center flex-wrap">
+                            <div class="flex items-center">${icons.trophy('w-7 h-7 shrink-0 mr-2')} La Gran Final</div>
+                            ${getStageFlags('final', 1)}
+                        </h2>
+                        <div class="p-4 bg-gradient-to-br from-yellow-900/20 to-slate-800 border border-yellow-700/50 rounded-xl">${renderKnockoutMatch('final', 1)}</div>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderBetTab() {
+            const listHtml = state.activeQuinielaMatches.map((match) => {
+                const bet = state.quinielaBets[match.id];
+                const actual = state.groupScores[`${match.group}_${match.idx}`];
+                
+                let frameClass = "border-slate-700";
+                
+                if (actual && actual.t1 !== '' && actual.t2 !== '' && actual.t1 !== undefined && actual.t2 !== undefined) {
+                    const actS1 = parseInt(actual.t1);
+                    const actS2 = parseInt(actual.t2);
+                    
+                    let actualOutcome = 'E';
+                    if (actS1 > actS2) actualOutcome = 'L';
+                    if (actS2 > actS1) actualOutcome = 'V';
+                    
+                    if (bet) {
+                        if (bet === actualOutcome) {
+                            frameClass = "border-green-500 bg-green-900/40 shadow-[0_0_10px_rgba(34,197,94,0.3)]";
+                        } else {
+                            frameClass = "border-red-500 bg-red-900/40 shadow-[0_0_10px_rgba(239,68,68,0.3)]";
+                        }
+                    }
+                }
+
+                const btn = (bType) => `
+                    <button onclick="handleQuinielaChange(${match.id}, '${bType}')" class="w-8 h-8 sm:w-10 sm:h-10 rounded font-bold text-xs sm:text-sm transition-all ${bet === bType ? 'bg-purple-600 text-white shadow-inner scale-105' : 'bg-slate-800 text-slate-400 hover:bg-slate-600'}">${bType}</button>
+                `;
+
+                return `
+                <div class="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-1 sm:gap-2 p-2 rounded-lg border-2 transition-all duration-300 ${frameClass} bg-slate-800">
+                    <div class="text-slate-500 font-mono w-6 text-center text-sm">${match.id}</div>
+                    <div class="flex items-center justify-end gap-2 p-1 text-slate-300 min-w-0">
+                        <span class="truncate text-xs sm:text-base font-semibold" title="${match.t1}">${match.t1}</span>
+                        ${FlagIcon(match.t1)}
+                    </div>
+                    <div class="flex justify-center space-x-1 shrink-0 bg-slate-900 rounded p-1 border border-slate-700">
+                        ${btn('L')}${btn('E')}${btn('V')}
+                    </div>
+                    <div class="flex items-center justify-start gap-2 p-1 text-slate-300 min-w-0">
+                        ${FlagIcon(match.t2)}
+                        <span class="truncate text-xs sm:text-base font-semibold" title="${match.t2}">${match.t2}</span>
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="max-w-4xl mx-auto animate-in fade-in duration-500">
+                <div class="bg-slate-800/50 rounded-xl p-4 shadow-lg border border-slate-700">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 pb-2 border-b border-slate-700 gap-3">
+                        <div class="flex items-center">
+                            ${icons.trophy('w-5 h-5 text-purple-500 mr-2')}
+                            <h2 class="text-xl font-bold text-white">Mi Quiniela Sencilla (${state.activeQuinielaMatches.length} Partidos)</h2>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openQuinielaModal()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded shadow transition-all">Crear Nueva Quiniela</button>
+                            <button onclick="restoreQuiniela()" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold rounded shadow transition-all">Cargar Mi Apuesta</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2 mb-4 text-xs sm:text-sm font-bold text-slate-400 uppercase text-center border-b border-slate-700 pb-2">
+                        <div class="w-6">#</div>
+                        <div class="text-right pr-2 sm:pr-4">Local (L)</div>
+                        <div class="flex justify-center space-x-1 w-[128px]">
+                            <div class="w-10 text-center">L</div>
+                            <div class="w-10 text-center">E</div>
+                            <div class="w-10 text-center">V</div>
+                        </div>
+                        <div class="text-left pl-2 sm:pl-4">Visita (V)</div>
+                    </div>
+                    <div class="space-y-2">
+                        ${listHtml}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        window.openQuinielaModal = function() {
+            state.customSize = state.activeQuinielaMatches.length;
+            state.customSelections = state.activeQuinielaMatches.map(m => ({ matchRef: `${m.group}_${m.idx}`, bet: m.defaultBet || 'L' }));
+            state.showQuinielaModal = true;
+            renderApp();
+        };
+
+        window.restoreQuiniela = function() {
+            state.activeQuinielaMatches = [...quinielaMatchesBase];
+            const initial = {};
+            quinielaMatchesBase.forEach(m => initial[m.id] = m.defaultBet);
+            state.quinielaBets = initial;
+            renderApp();
+        };
+
+        window.closeQuinielaModal = function() {
+            state.showQuinielaModal = false;
+            renderApp();
+        };
+
+        window.handleCustomSizeChange = function(val) {
+            let num = parseInt(val);
+            if (isNaN(num) || num < 1) num = 1;
+            if (num > 72) num = 72;
+            state.customSize = num;
+            const newArr = [...state.customSelections];
+            while(newArr.length < num) newArr.push({ matchRef: '', bet: 'L' });
+            state.customSelections = newArr.slice(0, num);
+            renderApp();
+        };
+
+        window.updateCustomSelectionRef = function(index, val) {
+            state.customSelections[index].matchRef = val;
+            renderApp();
+        };
+
+        window.updateCustomSelectionBet = function(index, betOpt) {
+            state.customSelections[index].bet = betOpt;
+            renderApp();
+        };
+
+        window.saveQuiniela = function() {
+            const newQuiniela = state.customSelections.map((sel, i) => {
+                if(!sel.matchRef) return null;
+                const matchParts = sel.matchRef.split('_');
+                const group = matchParts[0];
+                const idx = parseInt(matchParts[1]);
+                const matchDetails = allMatchesList.find(m => m.group === group && m.idx === idx);
+                if(!matchDetails) return null;
+                return { id: i + 1, group, idx, t1: matchDetails.t1, t2: matchDetails.t2, defaultBet: sel.bet };
+            }).filter(Boolean);
+            
+            newQuiniela.forEach((q, i) => q.id = i + 1);
+            state.activeQuinielaMatches = newQuiniela;
+            const newBets = {};
+            newQuiniela.forEach(m => newBets[m.id] = m.defaultBet);
+            state.quinielaBets = newBets;
+            state.showQuinielaModal = false;
+            renderApp();
+        };
+
+        function renderModal() {
+            if (!state.showQuinielaModal) return '';
+
+            const listHtml = state.customSelections.map((sel, i) => {
+                const optionsHtml = allMatchesList.map(m => 
+                    `<option value="${m.group}_${m.idx}" ${sel.matchRef === `${m.group}_${m.idx}` ? 'selected' : ''}>${m.label}</option>`
+                ).join('');
+
+                const btnHtml = ['L','E','V'].map(betOpt => `
+                    <button onclick="updateCustomSelectionBet(${i}, '${betOpt}')" class="w-10 h-10 rounded font-bold text-sm transition-all ${sel.bet === betOpt ? 'bg-purple-600 text-white shadow-inner scale-105' : 'bg-slate-900 text-slate-400 border border-slate-600 hover:bg-slate-700'}">${betOpt}</button>
+                `).join('');
+
+                return `
+                <div class="flex flex-col sm:flex-row gap-2 items-center bg-slate-800 p-2 rounded border border-slate-700">
+                    <span class="text-slate-500 font-mono w-6 text-center">${i+1}</span>
+                    <select onchange="updateCustomSelectionRef(${i}, this.value)" class="flex-1 bg-slate-950 text-slate-300 border border-slate-600 rounded p-2 text-sm w-full sm:w-auto focus:outline-none focus:border-blue-500">
+                        <option value="">-- Selecciona un partido --</option>
+                        ${optionsHtml}
+                    </select>
+                    <div class="flex gap-1 shrink-0">
+                        ${btnHtml}
+                    </div>
+                </div>`;
+            }).join('');
+
+            return `
+            <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+                <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-6 w-full max-w-2xl my-auto">
+                    <h3 class="text-xl font-bold text-white mb-4">Configurar Nueva Quiniela</h3>
+                    <div class="mb-4">
+                        <label class="text-sm text-slate-400 block mb-1">Cantidad de Partidos (ej. 5 a 25):</label>
+                        <input id="modal_size_input" type="number" min="1" max="72" value="${state.customSize}" onchange="handleCustomSizeChange(this.value)" class="bg-slate-800 text-white border border-slate-700 rounded px-3 py-2 w-32 focus:outline-none focus:border-blue-500" />
+                    </div>
+                    <div class="max-h-[50vh] overflow-y-auto space-y-3 mb-6 pr-2">
+                        ${listHtml}
+                    </div>
+                    <div class="flex justify-end gap-3 pt-4 border-t border-slate-700">
+                        <button onclick="closeQuinielaModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded transition-all">Cancelar</button>
+                        <button onclick="saveQuiniela()" class="px-4 py-2 bg-green-600 hover:bg-green-500 text-white font-bold rounded shadow transition-all">Guardar Quiniela</button>
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderApp() {
+            // Guardar posición de escritura para no perder el foco al tipear
+            const activeEl = document.activeElement;
+            const activeId = activeEl ? activeEl.id : null;
+            let cursorPosition = null;
+            if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA')) {
+                try { cursorPosition = activeEl.selectionStart; } catch(e) {}
+            }
+
+            // Construir DOM
+            const appRoot = document.getElementById('app-root');
+            
+            // Si es la primera vez que se dibuja el header
+            if (!document.getElementById('tabs-container')) {
+                appRoot.innerHTML = `
+                    ${renderHeader()}
+                    <main class="max-w-[1400px] mx-auto px-2 sm:px-4 py-6" id="main-content"></main>
+                    <div id="modal-container"></div>
+                `;
+            }
+
+            // Actualizar Pestañas
+            document.getElementById('tabs-container').innerHTML = renderTabs();
+
+            // Actualizar Contenido Principal
+            const mainEl = document.getElementById('main-content');
+            if (state.activeTab === 'grupos') mainEl.innerHTML = renderGroups();
+            else if (state.activeTab === 'tablas') mainEl.innerHTML = renderStandingsTable();
+            else if (state.activeTab === 'eliminatorias') mainEl.innerHTML = renderKnockoutStage();
+            else if (state.activeTab === 'apuesta') mainEl.innerHTML = renderBetTab();
+
+            // Actualizar Modal
+            document.getElementById('modal-container').innerHTML = renderModal();
+
+            // Restaurar foco
+            if (activeId) {
+                const el = document.getElementById(activeId);
+                if (el) {
+                    el.focus();
+                    if (cursorPosition !== null && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+                        try { el.setSelectionRange(cursorPosition, cursorPosition); } catch(e) {}
+                    }
+                }
+            }
+        }
+
+        // Iniciar la aplicación al cargar
+        window.onload = () => {
+            renderApp();
+        };
+    </script>
+</body>
+</html>
